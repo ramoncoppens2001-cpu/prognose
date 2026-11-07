@@ -1,0 +1,4 @@
+# Het echte prognosebestand bevat vertrouwelijke gegevens
+*.xlsx
+*.xlsm
+~$*
