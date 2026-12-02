@@ -1,7 +1,7 @@
 # Prognose – instructies voor Claude Code
 
 ## Wat dit is
-`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.7.1, build 20261202b). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
+`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.7.2, build 20261202c). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
 - **Startscherm** (geen bestand; het scherm `data` zonder `S.m`): één kaart met de knop **Prognose openen** (`data-open-bron`, `openBron()`). Die kopieert het pad uit `<meta name="prognose-bestand">` bovenin `<head>` (`BRON_PAD`) met `kopieerTekst()` en opent `#bestandInvoer`; de gebruiker drukt Ctrl+V en Enter. Echt automatisch inlezen kan niet: een pagina mag zelf geen bestand van schijf openen. De gebruiker past het pad zelf aan in die meta-regel.
 - Na het inlezen ga je meteen naar het **Overzicht**. De stappen in de kop: Overzicht → Pijplijn → Teams & klanten → Raamovereenkomsten → Regels. Raamovereenkomsten verschijnt alleen als het bestand die tab heeft; de stappen zijn verborgen zolang er geen bestand is.
 - **Instellingen** is het knopje rechtsboven (`#knopInst`, met het aantal aandachtspunten uit de controle in `#instTeller`). Het opent het scherm `S.stap === 'data'`: het werkboek, ander bestand of voorbeelddata, de Controle, het paneel Vorige jaren en forecast (de historie), de Foutzoeker en Over Prognose. Nog een keer klikken gaat terug naar `S.instTerug`.
@@ -166,10 +166,10 @@ Het bestand volgt de Referentie Tool en de Portefeuille Tool, in de Savills-huis
 - gefactureerd: teal `#008A9C`;
 - nog te factureren: licht teal `#BDD9DE`;
 - accrual en correctie: oranje `#EF6B00`;
-- forecast: een grijs vlak (`KLEUR.fcvlak`) met een navy bovenrand;
-- vorig jaar: een donkergrijs streepje (`KLEUR.vjStreep`) naast de staaf.
+- forecast: een dikke navy streep die buiten een licht vlak (`KLEUR.fcvlak`) uitsteekt;
+- vorig jaar: een lichtgrijs streepje (`KLEUR.vjStreep`) naast de staaf.
 
-**De grafiek Per maand** (`maandSvg`, sinds 2.7.1, gekozen door de gebruiker op 2 dec 2026): een doel-staaf. Het brede grijze vlak is de forecast, de smalle staaf erin is verwacht (gefactureerd, daarboven nog te factureren = secured + accruals). Boven elke maand het verwachte bedrag, eronder het percentage van de forecast als chip (groen vanaf 100%, grijs 80–100%, oranje onder 80%; `PCT_KLEUR`). Maand voorbij en nog te factureren: oranje rand. Negatief nog te factureren staat oranje onder nul. De huidige maand is een geel label op de maandnaam (`maandNaam`), geen gele streep boven de grafiek; dat geldt ook voor Cumulatief, en bij de kleine kolommen per team is het een geel rondje om de letter.
+**De grafiek Per maand** (`maandSvg`, sinds 2.7.1, gekozen door de gebruiker op 2 dec 2026): een doel-staaf. De forecast is een dikke navy streep (3,5 px, over de staaf heen) boven een licht vlak, met het woord "forecast" onder de streep in de maand met de meeste ruimte (sinds 2.7.2). De smalle staaf is verwacht (gefactureerd, daarboven nog te factureren = secured + accruals). Boven elke maand het verwachte bedrag met daaronder klein "van" en de forecast, eronder het percentage van de forecast als chip (groen vanaf 100%, grijs 80–100%, oranje onder 80%; `PCT_KLEUR`). Maand voorbij en nog te factureren: oranje rand. Negatief nog te factureren staat oranje onder nul. De huidige maand is een geel label op de maandnaam (`maandNaam`), geen gele streep boven de grafiek; dat geldt ook voor Cumulatief, en bij de kleine kolommen per team is het een geel rondje om de letter.
 
 **Bouwstenen** (zie de CSS):
 - `.paneel`, `.grafkaart` (met `.gkop`, `.legenda`);
