@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SharePoint-test voor Prognose</title>
+<style>
+:root{
+  --navy:#25273A; --geel:#FFDF00; --cream:#EEE8E3; --wit:#fff;
+  --goed:#107C41; --fout:#C0392B; --twijfel:#B7791F; --grijs:#6b6d7a;
+  --rond:12px; --ruimte:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 Arial,Helvetica,sans-serif;background:var(--cream);color:var(--navy)}
+main{max-width:860px;margin:0 auto;padding:var(--ruimte)}
+h1{font-size:22px;margin:4px 0 4px}
+p{margin:6px 0}
+.paneel{background:var(--wit);border-radius:var(--rond);box-shadow:0 2px 10px rgba(0,0,0,.07);padding:var(--ruimte);margin:12px 0}
+.paneel h2{font-size:16px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-top:1px solid #eee;vertical-align:top;overflow-wrap:anywhere}
+table{table-layout:fixed}
+td:first-child{width:38%;font-weight:bold}
+.st{display:inline-block;min-width:74px;padding:2px 8px;border-radius:999px;color:#fff;font-size:12px;font-weight:bold;text-align:center}
+.st.ja{background:var(--goed)} .st.nee{background:var(--fout)} .st.vraag{background:var(--twijfel)} .st.info{background:var(--grijs)}
+.knoppen{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;border:0;border-radius:999px;padding:9px 14px;background:var(--navy);color:#fff;cursor:pointer}
+button.cta{background:var(--geel);color:var(--navy);font-weight:bold}
+textarea{width:100%;min-height:180px;font:12px/1.4 Consolas,monospace;border:1px solid #ccc;border-radius:8px;padding:8px}
+.uitleg{color:var(--grijs);font-size:13px}
+#sleep{border:2px dashed #bbb;border-radius:var(--rond);padding:18px;text-align:center;color:var(--grijs)}
+#sleep.aan{border-color:var(--goed);color:var(--goed)}
+@media (max-width:500px){ td:first-child{width:45%} }
+</style>
+</head>
+<body>
+<main>
+  <h1>SharePoint-test voor Prognose</h1>
+  <p>Deze pagina bevat geen gegevens. Ze test alleen wat de browser hier toestaat. Upload haar op dezelfde manier als het dashboard (Upload HTML page) en open haar in SharePoint.</p>
+
+  <div class="paneel">
+    <h2>1. Automatisch getest</h2>
+    <table id="auto"></table>
+  </div>
+
+  <div class="paneel">
+    <h2>2. Test met een klik</h2>
+    <p class="uitleg">Klik elke knop één keer. Zie je niets gebeuren, dan is dat ook een uitkomst: de tabel hieronder houdt bij wat er gebeurde.</p>
+    <div class="knoppen">
+      <button data-t="download">Download (.txt)</button>
+      <button data-t="downloadData">Download via data-link</button>
+      <button data-t="print">Afdrukken</button>
+      <button data-t="printFrame">Afdrukken uit kader</button>
+      <button data-t="venster">Nieuw venster</button>
+      <button data-t="kopieer">Kopiëren</button>
+      <button data-t="melding">Browsermelding</button>
+      <button data-t="volscherm">Volledig scherm</button>
+    </div>
+    <table id="klik" style="margin-top:10px"></table>
+  </div>
+
+  <div class="paneel">
+    <h2>3. Bestand inlezen</h2>
+    <p class="uitleg">Kies of sleep een willekeurig bestand. Alleen de naam-lengte en grootte worden getoond, niet de inhoud.</p>
+    <div id="sleep">Sleep hier een bestand naartoe, of <input type="file" id="kies"></div>
+    <table id="bestand" style="margin-top:10px"></table>
+  </div>
+
+  <div class="paneel">
+    <h2>4. Uitkomst</h2>
+    <p>Klik op <b>Kopieer uitkomst</b> en plak de tekst in je gesprek met Claude. Lukt kopiëren niet, selecteer dan de tekst in het vak met Ctrl+A en Ctrl+C.</p>
+    <div class="knoppen"><button class="cta" id="kopieerAlles">Kopieer uitkomst</button></div>
+    <p></p>
+    <textarea id="verslag" readonly></textarea>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const uitkomsten = [];          // {groep, naam, status, tekst}
+const LABEL = {ja:'werkt', nee:'werkt niet', vraag:'onzeker', info:'info'};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function noteer(groep, naam, status, tekst){
+  const bestaand = uitkomsten.find(u => u.groep === groep && u.naam === naam);
+  if (bestaand) Object.assign(bestaand, {status, tekst}); else uitkomsten.push({groep, naam, status, tekst});
+  tekenTabel(groep); tekenVerslag();
+}
+function tekenTabel(groep){
+  const doel = $('#' + groep); if (!doel) return;
+  doel.innerHTML = uitkomsten.filter(u => u.groep === groep).map(u =>
+    `<tr><td>${esc(u.naam)}</td><td><span class="st ${u.status}">${LABEL[u.status]}</span> ${esc(u.tekst || '')}</td></tr>`).join('');
+}
+function tekenVerslag(){
+  const regels = [`SharePoint-test · ${new Date().toISOString()}`];
+  for (const g of ['auto', 'klik', 'bestand']){
+    const l = uitkomsten.filter(u => u.groep === g); if (!l.length) continue;
+    regels.push('', g === 'auto' ? '[automatisch]' : g === 'klik' ? '[met een klik]' : '[bestand]');
+    l.forEach(u => regels.push(`${u.naam}: ${LABEL[u.status]}${u.tekst ? ' · ' + u.tekst : ''}`));
+  }
+  $('#verslag').value = regels.join('\n');
+}
+const fout = e => (e && (e.name ? e.name + ': ' : '') + (e.message || e)) || 'onbekende fout';
+
+/* ---------- 1. automatisch ---------- */
+async function autoTests(){
+  const A = (n, s, t) => noteer('auto', n, s, t);
+
+  // Waar draait de pagina?
+  let inKader = false; try { inKader = window.self !== window.top; } catch(e){ inKader = true; }
+  A('In een kader (iframe)', 'info', inKader ? 'ja' : 'nee, eigen tabblad');
+  A('Origin', 'info', String(location.origin));
+  A('Adres (zonder pad)', 'info', `${location.protocol}//${location.host || '(geen host)'}`);
+  A('Veilige context (https)', window.isSecureContext ? 'ja' : 'nee', String(window.isSecureContext));
+  let topLeesbaar = 'nee';
+  try { topLeesbaar = window.top.location.host ? 'ja (zelfde site)' : 'nee'; } catch(e){ topLeesbaar = 'nee (andere herkomst)'; }
+  A('Bovenliggende pagina leesbaar', 'info', topLeesbaar);
+  let afgeschermd = location.origin === 'null';
+  try { localStorage.length; } catch(e){ if (/sandbox/i.test(e.message)) afgeschermd = true; }
+  A('Afgeschermd (sandbox zonder eigen herkomst)', 'info', afgeschermd ? 'ja' : 'nee');
+  try {
+    const fe = window.frameElement;
+    A('Kaderinstellingen (sandbox / allow)', 'info', fe ? `sandbox="${fe.getAttribute('sandbox') ?? '(geen)'}" allow="${fe.getAttribute('allow') ?? '(geen)'}"` : 'niet leesbaar vanuit de pagina');
+  } catch(e){ A('Kaderinstellingen (sandbox / allow)', 'info', 'niet leesbaar vanuit de pagina'); }
+  A('Venstermaat', 'info', `${innerWidth}×${innerHeight}`);
+  A('Browser', 'info', navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''));
+
+  // Opslag
+  try { localStorage.setItem('__spTest', 'x'); const ok = localStorage.getItem('__spTest') === 'x'; localStorage.removeItem('__spTest');
+        A('localStorage (onthouden)', ok ? 'ja' : 'nee', ok ? '' : 'schrijven lukte niet'); }
+  catch(e){ A('localStorage (onthouden)', 'nee', fout(e)); }
+  try { sessionStorage.setItem('__spTest', 'x'); sessionStorage.removeItem('__spTest'); A('sessionStorage', 'ja', ''); }
+  catch(e){ A('sessionStorage', 'nee', fout(e)); }
+  try {
+    await new Promise((goed, mis) => { const r = indexedDB.open('__spTest'); r.onsuccess = () => { r.result.close(); indexedDB.deleteDatabase('__spTest'); goed(); }; r.onerror = () => mis(r.error); setTimeout(() => mis(new Error('geen antwoord')), 3000); });
+    A('IndexedDB', 'ja', '');
+  } catch(e){ A('IndexedDB', 'nee', fout(e)); }
+  try { document.cookie = '__spTest=1; SameSite=None; Secure'; A('Cookies', document.cookie.includes('__spTest') ? 'ja' : 'nee', ''); document.cookie = '__spTest=; max-age=0; SameSite=None; Secure'; }
+  catch(e){ A('Cookies', 'nee', fout(e)); }
+  try { if (navigator.storage && navigator.storage.estimate){ const q = await navigator.storage.estimate(); A('Opslagruimte (schatting)', 'info', `${Math.round((q.quota || 0) / 1048576)} MB beschikbaar`); } }
+  catch(e){ A('Opslagruimte (schatting)', 'nee', fout(e)); }
+
+  // Wat het dashboard verder nodig heeft
+  try { const u = URL.createObjectURL(new Blob(['x'])); URL.revokeObjectURL(u); A('Blob-links maken', 'ja', ''); } catch(e){ A('Blob-links maken', 'nee', fout(e)); }
+  try { new Function('return 1')(); A('new Function / eval', 'ja', ''); } catch(e){ A('new Function / eval', 'nee', fout(e)); }
+  try { await new Promise((g, m) => { const ds = new DecompressionStream('deflate-raw'); ds ? g() : m(); }); A('DecompressionStream', 'ja', 'alternatief voor pako'); } catch(e){ A('DecompressionStream', 'nee', fout(e)); }
+  // Het rapport staat in een kader met srcdoc; de app leest dat kader uit.
+  await new Promise(klaar => {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:absolute;left:-9999px;width:200px;height:200px';
+    f.onload = () => {
+      try { const n = f.contentDocument.querySelectorAll('p').length; const vlag = f.contentWindow.__klaar;
+            A('Rapportkader uitlezen (srcdoc)', n === 1 && vlag ? 'ja' : 'vraag', `alinea's ${n}, script in kader ${vlag ? 'draait' : 'draait niet'}`); }
+      catch(e){ A('Rapportkader uitlezen (srcdoc)', 'nee', fout(e)); }
+      klaar();
+    };
+    f.srcdoc = '<!DOCTYPE html><p>proef</p><script>window.__klaar=true<\/script>';
+    document.body.appendChild(f);
+    setTimeout(klaar, 3000);
+  });
+  // Toegestane functies volgens de permissions policy
+  try {
+    const fp = document.permissionsPolicy || document.featurePolicy;
+    if (fp && fp.allowsFeature){
+      const lijst = ['clipboard-write', 'fullscreen', 'downloads', 'storage-access'].map(f => { try { return `${f} ${fp.allowsFeature(f) ? 'ja' : 'nee'}`; } catch(e){ return `${f} ?`; } });
+      A('Permissions policy', 'info', lijst.join(' · '));
+    }
+  } catch(e){}
+  addEventListener('securitypolicyviolation', e => noteer('auto', 'CSP-blokkade', 'nee', `${e.violatedDirective} ${e.blockedURI || ''}`.trim()));
+}
+
+/* ---------- 2. met een klik ---------- */
+const K = (n, s, t) => noteer('klik', n, s, t);
+function vraagNa(naam, wat){ K(naam, 'vraag', `geklikt; ${wat}`); }
+const KLIK = {
+  download(){
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['test'], {type:'text/plain'})); a.download = 'sharepoint-test.txt';
+          document.body.appendChild(a); a.click(); a.remove(); vraagNa('Download (blob)', 'kreeg je sharepoint-test.txt in je downloads?'); }
+    catch(e){ K('Download (blob)', 'nee', fout(e)); }
+  },
+  downloadData(){
+    try { const a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,test'; a.download = 'sharepoint-test-data.txt';
+          document.body.appendChild(a); a.click(); a.remove(); vraagNa('Download (data-link)', 'kreeg je sharepoint-test-data.txt?'); }
+    catch(e){ K('Download (data-link)', 'nee', fout(e)); }
+  },
+  print(){
+    const t = performance.now();
+    try { window.print(); const d = performance.now() - t;
+          K('Afdrukken (pagina)', d > 300 ? 'ja' : 'vraag', d > 300 ? 'afdrukvenster verscheen' : `meteen terug (${Math.round(d)} ms): waarschijnlijk geblokkeerd, tenzij je het venster zag`); }
+    catch(e){ K('Afdrukken (pagina)', 'nee', fout(e)); }
+  },
+  printFrame(){
+    const f = document.createElement('iframe'); f.style.cssText = 'position:absolute;left:-9999px;width:400px;height:400px';
+    f.onload = () => {
+      const t = performance.now();
+      try { f.contentWindow.focus(); f.contentWindow.print(); const d = performance.now() - t;
+            K('Afdrukken (rapportkader)', d > 300 ? 'ja' : 'vraag', d > 300 ? 'afdrukvenster verscheen' : `meteen terug (${Math.round(d)} ms): waarschijnlijk geblokkeerd`); }
+      catch(e){ K('Afdrukken (rapportkader)', 'nee', fout(e)); }
+      setTimeout(() => f.remove(), 1000);
+    };
+    f.srcdoc = '<!DOCTYPE html><h1>Proefpagina</h1><p>Dit is het rapportkader.</p>';
+    document.body.appendChild(f);
+  },
+  venster(){
+    try { const w = window.open('', '_blank'); if (!w){ K('Nieuw venster', 'nee', 'geblokkeerd (open gaf niets terug)'); return; }
+          try { w.document.write('<p>Proefvenster. Je kunt dit tabblad sluiten.</p>'); K('Nieuw venster', 'ja', 'geopend en beschreven'); }
+          catch(e){ K('Nieuw venster', 'vraag', 'geopend, maar niet te beschrijven: ' + fout(e)); } }
+    catch(e){ K('Nieuw venster', 'nee', fout(e)); }
+  },
+  async kopieer(){
+    let api = 'niet geprobeerd';
+    try { if (navigator.clipboard){ await navigator.clipboard.writeText('sharepoint-test'); api = 'ja'; } else api = 'niet aanwezig'; } catch(e){ api = 'nee (' + fout(e) + ')'; }
+    let oud = false;
+    try { const ta = document.createElement('textarea'); ta.value = 'sharepoint-test'; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); oud = document.execCommand('copy'); ta.remove(); } catch(e){}
+    K('Kopiëren', api === 'ja' || oud ? 'ja' : 'nee', `clipboard-API ${api} · execCommand ${oud ? 'ja' : 'nee'}`);
+  },
+  melding(){
+    const t = performance.now();
+    try { const r = window.confirm('Proefmelding: klik op OK.'); const d = performance.now() - t;
+          K('Browsermelding (confirm)', d > 300 ? 'ja' : 'nee', d > 300 ? `venster verscheen, antwoord ${r ? 'OK' : 'Annuleren'}` : 'meteen terug: geblokkeerd'); }
+    catch(e){ K('Browsermelding (confirm)', 'nee', fout(e)); }
+  },
+  async volscherm(){
+    try { await document.documentElement.requestFullscreen(); K('Volledig scherm', 'ja', ''); setTimeout(() => document.exitFullscreen && document.exitFullscreen().catch(() => {}), 1200); }
+    catch(e){ K('Volledig scherm', 'nee', fout(e)); }
+  },
+};
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-t]'); if (k && KLIK[k.dataset.t]) KLIK[k.dataset.t]();
+});
+
+/* ---------- 3. bestand ---------- */
+function leesBestand(f, hoe){
+  const B = (n, s, t) => noteer('bestand', n, s, t);
+  B(`Bestand via ${hoe}`, 'ja', `naam van ${f.name.length} tekens, ${Math.round(f.size / 1024)} kB`);
+  f.slice(0, 4).arrayBuffer().then(b => B('Inhoud lezen (eerste 4 bytes)', 'ja', `${b.byteLength} bytes gelezen`))
+    .catch(e => B('Inhoud lezen (eerste 4 bytes)', 'nee', fout(e)));
+}
+$('#kies').addEventListener('change', e => { const f = e.target.files[0]; if (f) leesBestand(f, 'kiezen'); });
+const vlak = $('#sleep');
+['dragenter', 'dragover'].forEach(t => vlak.addEventListener(t, e => { e.preventDefault(); vlak.classList.add('aan'); }));
+vlak.addEventListener('dragleave', () => vlak.classList.remove('aan'));
+vlak.addEventListener('drop', e => { e.preventDefault(); vlak.classList.remove('aan'); const f = e.dataTransfer.files[0]; if (f) leesBestand(f, 'slepen'); else noteer('bestand', 'Bestand via slepen', 'nee', 'geen bestand ontvangen'); });
+
+/* ---------- 4. kopiëren van de uitkomst ---------- */
+$('#kopieerAlles').addEventListener('click', async () => {
+  const ta = $('#verslag'); let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch(e){}
+  if (!ok){ ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch(e){} }
+  $('#kopieerAlles').textContent = ok ? 'Gekopieerd ✓' : 'Lukt niet: selecteer het vak en druk Ctrl+C';
+});
+
+autoTests().catch(e => noteer('auto', 'Testfout', 'nee', fout(e)));
+</script>
+</body>
+</html>

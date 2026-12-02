@@ -2,3 +2,13 @@
 *.xlsx
 *.xlsm
 ~$*
+# De querytekst voor het opzetbestand: daar staat het adres van de SharePoint-site in
+*.pq
+# Wat de proefopstelling (tools/proef/draai.ps1) zelf aanmaakt
+tools/proef/test.html
+tools/proef/kader.html
+tools/proef/uit.txt
+tools/proef/fout.txt
+tools/proef/profiel/
+tools/proef/*.png
+!tools/proef/logo-voorbeeld.png
