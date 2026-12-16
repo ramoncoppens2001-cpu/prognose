@@ -1,7 +1,7 @@
 # Prognose – instructies voor Claude Code
 
 ## Wat dit is
-`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.8.1, build 20261216a). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
+`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.8.2, build 20261216c). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
 - **Startscherm** (geen bestand; het scherm `data` zonder `S.m`): één kaart met de knop **Prognose openen** (`data-open-bron`, `openBron()`). Die kopieert het pad uit `<meta name="prognose-bestand">` bovenin `<head>` (`BRON_PAD`) met `kopieerTekst()` en opent `#bestandInvoer`; de gebruiker drukt Ctrl+V en Enter. Echt automatisch inlezen kan niet: een pagina mag zelf geen bestand van schijf openen. De gebruiker past het pad zelf aan in die meta-regel.
 - Na het inlezen ga je meteen naar het **Overzicht**. De stappen in de kop: Overzicht → Pijplijn → Teams & klanten → Raamovereenkomsten → Regels. Raamovereenkomsten verschijnt alleen als het bestand die tab heeft; de stappen zijn verborgen zolang er geen bestand is.
 - **Instellingen** is het knopje rechtsboven (`#knopInst`, met het aantal aandachtspunten uit de controle in `#instTeller`). Het opent het scherm `S.stap === 'data'`: het werkboek, ander bestand of voorbeelddata, de Controle, het paneel Vorige jaren en forecast (de historie), de Foutzoeker en Over Prognose. Nog een keer klikken gaat terug naar `S.instTerug`.
@@ -81,10 +81,10 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
   - Invoiced is gefactureerd;
   - Accrual - YE is ook gefactureerd (sinds 2.8.1, akkoord 16 dec 2026): `leesStatus` geeft `inv`, dus telt het overal mee als gefactureerd, ook per team, in de pijplijn en in de historie. Alleen het Invoiced amount telt, in de maand van de Invoice date; een Secured Fee bij YE telt niet (zonder factuurbedrag wordt het een controlepunt);
   - Running is secured;
-  - Accrual - FS (en een accrual zonder YE, zoals "Accrual" in 2024) is accrual;
+  - Accrual - FS (fee share, in Excel negatief) en een accrual zonder YE (zoals "Accrual" in 2024) is accrual: de Secured Fee gaat bij nog te factureren, zoals in Excel. (Een tussenversie van 2.8.2 trok FS af van gefactureerd; dat is teruggedraaid omdat het niet aansloot op Excel.)
   - Cancelled, Lost, On hold en dergelijke tellen bewust niet mee;
   - een andere status is niet herkend: telt niet mee en wordt een controlepunt.
-- **Gefactureerd** = Invoiced amount (bij Invoiced en Accrual - YE), in de maand van de Invoice date. Die datum moet in het boekjaar vallen.
+- **Gefactureerd** = Invoiced amount (bij Invoiced en Accrual - YE), in de maand van de Invoice date. Die datum moet in het boekjaar vallen. **Sinds 2.8.2 (akkoord 16 dec 2026): bij elke status**, zoals de kolommen Invoiced in Excel: gefactureerd = de som van de kolom Invoiced amount. Bij een andere status dan `inv` staat het bedrag in `o.invExtra` met de maand in `o.invExtraMnd`; `optellen`, `groepeer` en `raamKoppeling` tellen dat bij `inv` op, ook als de regel zelf niet meetelt (Cancelled). De Secured Fee van zo'n regel telt daarnaast gewoon bij nog te factureren, net als in Excel. De controle `inv_bij_ander` telt alleen nog als aandachtspunt als de factuurdatum ontbreekt of buiten het jaar valt.
 - **Secured en accrual** = Secured Fee, in de Projected month. Negatieve accruals verlagen de prognose.
 - **Totalen:** Nog te factureren = secured + accruals. Verwacht (I+F) = gefactureerd + nog te factureren.
 - **Overgeslagen rijen:** lege rijen, de totaalregel, de controleregel ("correct") en de sjabloonregel "DEZE REGEL KOPIEREN". Concreet: rijen zonder client en status, of zonder status, bedrag en maand.
@@ -92,7 +92,7 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
 - **Forecast en vorige jaren:** de rij met een jaartal en daarnaast het woord Forecast. Daaronder de rijen Invoiced en verder, met de maanden in de kop erboven. In het echte bestand heet die tab nu "History", eerder "Old" of "old history". De forecast is er alleen voor alle teams samen.
 - **Huidige maand** = vandaag (`S.peil`, `S.lopend`). Eerdere maanden zijn realisatie, latere zijn prognose.
 - **Aansluiting:** gefactureerd per maand, vergeleken met de rij Invoiced van het jaar in de forecast-tab.
-- **Open vraag (29 okt 2026):** History telt een Invoiced amount met factuurdatum mee als gefactureerd, ook bij de status Running, Accrual - FS of een onbekende status. De tool doet dat niet: die volgt de status (Accrual - YE is sinds 2.8.1 wel gefactureerd). Niet aanpassen zonder akkoord van de gebruiker.
+- **Opgelost (16 dec 2026):** de open vraag of een Invoiced amount bij Running, Accrual - FS of een onbekende status meetelt: ja, sinds 2.8.2, zodat gefactureerd gelijk is aan Excel. Nog wel verschillend: Excel telt de Secured Fee ook bij Cancelled; de tool niet.
 - **Historie (sinds 2.4, 10 nov 2026):** vorige jaren en de forecast hoeven niet meer uit een History-tab te komen.
   - De gebruiker voegt oude prognosebestanden toe; per jaar onthoudt de tool gefactureerd per maand en per team (`S.hist`). Gefactureerd = status gefactureerd, in de maand van de factuurdatum.
   - Een factuurbedrag met een factuurdatum in het jaar bij een andere status (zoals Accrual - FS, of "Accrual" in 2024; Accrual - YE niet, dat is sinds 2.8.1 gewoon gefactureerd) staat apart als `extra`. Het vinkje in het paneel (`metExtra`, standaard aan) bepaalt of het meetelt. Met het vinkje aan sluiten 2024 en 2025 aan op de rij Invoiced in het oude bestand. **De standaard is nog niet bevestigd door de gebruiker.**
@@ -230,13 +230,13 @@ Het bestand volgt de Referentie Tool en de Portefeuille Tool, in de Savills-huis
 3. **Console en breedte.** De console in DevTools toont geen fouten. Op 400 px breed is er geen horizontale scrollbalk.
 4. **Vaste uitkomsten van de voorbeelddata** (die is fictief). Wijkt een van deze af, dan is er een rekenregel veranderd:
    - 519 regels;
-   - gefactureerd € 2.268.170,72 (sinds 2.8.1: rij 375 is Accrual - YE met −€ 2.500 en telt nu als gefactureerd);
+   - gefactureerd € 2.306.350,72 (sinds 2.8.1: rij 375 is Accrual - YE met −€ 2.500; sinds 2.8.2 telt het Invoiced amount van rij 393, Running, € 38.180 mee). Dat is gelijk aan de som van de kolom Invoiced amount;
    - secured € 1.044.512;
    - accrual −€ 32.617,50;
-   - verwacht (I+F) € 3.280.065,22;
-   - aansluiting met Old: 11 maanden gelijk, februari −€ 2.500 (de rij Invoiced in de fictieve Old is van voor 2.8.1);
-   - één aandachtspunt: `inv_bij_ander`, rij 393;
+   - verwacht (I+F) € 3.318.245,22;
+   - aansluiting met Old: 10 maanden gelijk, februari −€ 2.500 en juli +€ 38.180 (de fictieve Old is van voor 2.8.1);
+   - geen aandachtspunten;
    - raamovereenkomsten (`voorbeeldRaam`, datums schuiven mee met vandaag): 12 afspraken en 1 notitie, waarvan 2 "Nog niets in de regels" (rij 11 en 12).
 5. **Vaste uitkomsten van de geanonimiseerde bestanden in `voorbeelden/`:**
-   - 2026: 694 regels, gefactureerd € 3.356.330, 49 raamovereenkomsten en 3 notities;
+   - 2026: 694 regels, gefactureerd € 3.356.330 (gelijk aan de som van de kolom; aansluiting 12 maanden gelijk), 49 raamovereenkomsten en 3 notities;
    - historie, gefactureerd per jaar: 2022 € 3.736.685, 2023 € 3.848.840, 2024 € 4.898.735 (zonder accruals € 4.298.645; de status heet daar gewoon Accrual, dus het vinkje bepaalt het), 2025 € 5.267.795 (Accrual - YE telt sinds 2.8.1 altijd mee, dus ook zonder vinkje). Met accruals sluit elk jaar per maand aan op de rij Invoiced in het bestand.
