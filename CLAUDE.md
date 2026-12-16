@@ -1,7 +1,7 @@
 # Prognose – instructies voor Claude Code
 
 ## Wat dit is
-`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.7.3, build 20261202d). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
+`index.html` is een dashboard voor het prognosebestand van Savills, in één HTML-bestand (versie 2.8.1, build 20261216a). Je opent het in Chrome of Edge, of als HTML-pagina in SharePoint (zie SharePoint hieronder), en leest het Excel-bestand in. Het werkt zonder internet en zonder installatie. Sinds 2.7 is het **alleen een dashboard**: er is geen rapport, geen Excel-export en niets meer om te downloaden.
 - **Startscherm** (geen bestand; het scherm `data` zonder `S.m`): één kaart met de knop **Prognose openen** (`data-open-bron`, `openBron()`). Die kopieert het pad uit `<meta name="prognose-bestand">` bovenin `<head>` (`BRON_PAD`) met `kopieerTekst()` en opent `#bestandInvoer`; de gebruiker drukt Ctrl+V en Enter. Echt automatisch inlezen kan niet: een pagina mag zelf geen bestand van schijf openen. De gebruiker past het pad zelf aan in die meta-regel.
 - Na het inlezen ga je meteen naar het **Overzicht**. De stappen in de kop: Overzicht → Pijplijn → Teams & klanten → Raamovereenkomsten → Regels. Raamovereenkomsten verschijnt alleen als het bestand die tab heeft; de stappen zijn verborgen zolang er geen bestand is.
 - **Instellingen** is het knopje rechtsboven (`#knopInst`, met het aantal aandachtspunten uit de controle in `#instTeller`). Het opent het scherm `S.stap === 'data'`: het werkboek, ander bestand of voorbeelddata, de Controle, het paneel Vorige jaren en forecast (de historie), de Foutzoeker en Over Prognose. Nog een keer klikken gaat terug naar `S.instTerug`.
@@ -61,7 +61,7 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
 | `4. CONTROLES, OPTELLEN, INZICHTEN, VERSIES VERGELIJKEN` | `CHECKS`, `IMPACT_MIST`/`IMPACT_MAAND`, `adviesVoor`, `controles`, `optellen`, `groepeer`, `maakInzichten`, `momentopname`/`vergelijk`, `kerncijfers`, `controleGroepen`, `controleLijst`, `aansluiting` |
 | `5. GRAFIEKEN` | `KLEUR`, `maandSvg`/`maandGrafiek`, `lijnSvg`/`lijnGrafiek`, `miniKolommen`, `staven`, `jaarbalkHtml`, `tip` |
 | `8. FOUTZOEKER` | `DIAG`, `diagLog`, `diagFout`, `celVorm`, `pseudoniem`, `verklaarVerschil`, `diagRegels`, `diagRij`, `tekenFoutzoeker`, `diagOpdracht` |
-| `7. INTERFACE` | `VERSIE`, `BRON_PAD`/`BRON_BESTAND`/`BRON_MAP`, `kopieerTekst`, `openBron`, staat `S`, `render()`, de schermen `pData`, `pOverzicht`, `pPijplijn`, `pTeams`, `pRaam`, `pWijz` en `pRegels`, de keuzevensters (`openPop`), de vensters (`openVenster`, `toonDetail`, `toonRaam`, `toonHistJaar`, `toonOver`, `toonHandleiding` met `HL_SECTIES`), het laden (`AFGESCHERMD`, `leesOpslag`/`schrijfOpslag`, `laadBestanden`, `laadBestand`, `start`, `bewaar`), de historie (`histPaneel`, `laadHistorie`, `histVerwerk`, `histVoegToe`, `histNaWijziging`), `voorbeeldRaam` en `bediening()` |
+| `7. INTERFACE` | `VERSIE`, `BRON_PAD`/`BRON_BESTAND`/`BRON_MAP`, `kopieerTekst`, `openBron`, staat `S`, `render()`, de schermen `pData`, `pOverzicht`, `pPijplijn`, `pTeams`, `pRaam`, `pWijz` en `pRegels`, de keuzevensters (`openPop`, ook `popGefactureerd`: het i-knopje `.tinfo` op de tegel Gefactureerd, met uitleg over Accrual - YE), de vensters (`openVenster`, `toonDetail`, `toonRaam`, `toonHistJaar`, `toonOver`, `toonHandleiding` met `HL_SECTIES`), het laden (`AFGESCHERMD`, `leesOpslag`/`schrijfOpslag`, `laadBestanden`, `laadBestand`, `start`, `bewaar`), de historie (`histPaneel`, `laadHistorie`, `histVerwerk`, `histVoegToe`, `histNaWijziging`), `voorbeeldRaam` en `bediening()` |
 
 **Valkuilen:**
 - De secties staan achter elkaar in één script. Een `const` op het hoogste niveau moet bestaan voordat hij bij het laden wordt gebruikt. `bediening()` wordt op de laatste regel aangeroepen. `"use strict"` geldt voor het hele script.
@@ -79,11 +79,12 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
 - **Regels-tab:** het tabblad met een koprij waarin onder meer Client, Team, Instruction status, Secured Fee en Invoiced amount staan. Kolommen worden op naam herkend, de volgorde maakt niet uit. Voorkeur voor een tab met het jaar in de naam (zoals `<<<2026>>>`), het nieuwste jaar met regels.
 - **Status:**
   - Invoiced is gefactureerd;
+  - Accrual - YE is ook gefactureerd (sinds 2.8.1, akkoord 16 dec 2026): `leesStatus` geeft `inv`, dus telt het overal mee als gefactureerd, ook per team, in de pijplijn en in de historie. Alleen het Invoiced amount telt, in de maand van de Invoice date; een Secured Fee bij YE telt niet (zonder factuurbedrag wordt het een controlepunt);
   - Running is secured;
-  - Accrual (FS of YE) is accrual;
+  - Accrual - FS (en een accrual zonder YE, zoals "Accrual" in 2024) is accrual;
   - Cancelled, Lost, On hold en dergelijke tellen bewust niet mee;
   - een andere status is niet herkend: telt niet mee en wordt een controlepunt.
-- **Gefactureerd** = Invoiced amount, in de maand van de Invoice date. Die datum moet in het boekjaar vallen.
+- **Gefactureerd** = Invoiced amount (bij Invoiced en Accrual - YE), in de maand van de Invoice date. Die datum moet in het boekjaar vallen.
 - **Secured en accrual** = Secured Fee, in de Projected month. Negatieve accruals verlagen de prognose.
 - **Totalen:** Nog te factureren = secured + accruals. Verwacht (I+F) = gefactureerd + nog te factureren.
 - **Overgeslagen rijen:** lege rijen, de totaalregel, de controleregel ("correct") en de sjabloonregel "DEZE REGEL KOPIEREN". Concreet: rijen zonder client en status, of zonder status, bedrag en maand.
@@ -91,10 +92,10 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
 - **Forecast en vorige jaren:** de rij met een jaartal en daarnaast het woord Forecast. Daaronder de rijen Invoiced en verder, met de maanden in de kop erboven. In het echte bestand heet die tab nu "History", eerder "Old" of "old history". De forecast is er alleen voor alle teams samen.
 - **Huidige maand** = vandaag (`S.peil`, `S.lopend`). Eerdere maanden zijn realisatie, latere zijn prognose.
 - **Aansluiting:** gefactureerd per maand, vergeleken met de rij Invoiced van het jaar in de forecast-tab.
-- **Open vraag (29 okt 2026):** History telt een Invoiced amount met factuurdatum mee als gefactureerd, ook bij de status Running, Accrual of een onbekende status. De tool doet dat niet: die volgt de status. Niet aanpassen zonder akkoord van de gebruiker.
+- **Open vraag (29 okt 2026):** History telt een Invoiced amount met factuurdatum mee als gefactureerd, ook bij de status Running, Accrual - FS of een onbekende status. De tool doet dat niet: die volgt de status (Accrual - YE is sinds 2.8.1 wel gefactureerd). Niet aanpassen zonder akkoord van de gebruiker.
 - **Historie (sinds 2.4, 10 nov 2026):** vorige jaren en de forecast hoeven niet meer uit een History-tab te komen.
   - De gebruiker voegt oude prognosebestanden toe; per jaar onthoudt de tool gefactureerd per maand en per team (`S.hist`). Gefactureerd = status gefactureerd, in de maand van de factuurdatum.
-  - Een factuurbedrag met een factuurdatum in het jaar bij een andere status (meestal een accrual in december) staat apart als `extra`. Het vinkje in het paneel (`metExtra`, standaard aan) bepaalt of het meetelt. Met het vinkje aan sluiten 2024 en 2025 aan op de rij Invoiced in het oude bestand. **De standaard is nog niet bevestigd door de gebruiker.**
+  - Een factuurbedrag met een factuurdatum in het jaar bij een andere status (zoals Accrual - FS, of "Accrual" in 2024; Accrual - YE niet, dat is sinds 2.8.1 gewoon gefactureerd) staat apart als `extra`. Het vinkje in het paneel (`metExtra`, standaard aan) bepaalt of het meetelt. Met het vinkje aan sluiten 2024 en 2025 aan op de rij Invoiced in het oude bestand. **De standaard is nog niet bevestigd door de gebruiker.**
   - Vorige jaren komen eerst uit de historie. Voor het jaar van het bestand zelf gaat het bestand voor: zijn eigen forecast, en zijn eigen rij Invoiced voor de aansluiting.
   - Is er geen forecast voor een toegevoegd jaar, dan neemt de tool de rij Budget (t/m 2025) of Forecast uit dat oude bestand over.
   - Het historiebestand (`Prognose historie.xlsx`) heeft de tabbladen Forecast (Jaar, Soort, Jan–Dec) en Historie (Jaar, Team, Soort, Jan–Dec). De tool herkent het aan die koprijen en alleen als er geen tab met regels in staat. Dezelfde tabbladen in een prognosebestand worden ook gelezen. Sinds 2.7 kan de tool het historiebestand niet meer maken (Historie downloaden is weg); een bestaand historiebestand lezen kan nog wel. In SharePoint wordt de historie niet onthouden: daar horen de vorige jaren op de tabbladen Forecast en Historie van het prognosebestand zelf.
@@ -136,6 +137,19 @@ Het bestand is ongeveer 500 kB. Lees gericht: zoek een functienaam of sectiekop 
 - Daarom zijn rapport, export en downloads in 2.7 weggehaald. Het dashboard herkent het kader zelf (`AFGESCHERMD`) en zegt dan dat er niets onthouden wordt.
 - Na elke maand past de gebruiker het pad in `<meta name="prognose-bestand">` aan en uploadt de HTML opnieuw.
 - Draai de testpagina opnieuw als Microsoft iets aan "Upload HTML page" verandert.
+
+## Live uit SharePoint (sinds 2.8, 3 dec 2026)
+- Bovenin `<head>` staat een **live-data-manifest** (`<script type="application/json" class="ka-livedata-manifest">`) voor de lijst Werklijst (2027): site Valuation, `/sites/Valuation/Lists/2027werkplanning`, listId `147f48e2-67cf-4626-b316-4b24dc0ab6a8`, met een `select` van de 17 kolommen die nodig zijn. Als HTML-pagina in SharePoint haalt SharePoint de lijst bij het openen op (met de rechten van de bezoeker, alleen lezen) en zet hem in `window.__LD_RESULTS__`. Buiten SharePoint gebeurt er niets en werkt alles zoals vroeger.
+- De sectie "Live uit SharePoint" in het script (`VAN_LIJST`, `LIVE`, `liveNaarWerkboek`, `startLive`) zet de lijst om naar een **nagebootst tabblad** `<<<jaar>>>` met de 15 kolomnamen van het prognosebestand (dezelfde koppeling als `tools/proef/query-2027.pq`). Daarna werken `bouwModel`, de rekenregels en de controles ongewijzigd; `bron` is dan `'live'`.
+  - Bedragen worden getallen via `leesBedrag`; `factuurdatum` wordt een Excel-serienummer (`12/3/2026` = maand/dag, `3-12-2026` = dag-maand, ISO kan ook; heeft de kolom een eerste getal boven 12, dan is het dag/maand); `dynamicsclient` Yes/Ja wordt `Y`; meerkeuze (`; `) wordt `, `.
+  - Het jaar komt uit het label van het manifest ("Werklijst (2027)").
+  - `wb.live.ids` koppelt het rijnummer in het nagebootste tabblad aan het ID in de lijst. In tabellen staat live het **ID** (`rijKop`/`rijNr`), en `toonRegel` heeft een link "Openen in SharePoint" naar `DispForm.aspx?ID=…`.
+- Bij live wordt niets onthouden en is er geen Wijzigingen (er is geen vorige versie). De knop Vernieuwen (`#knopVernieuw`, alleen zichtbaar met een manifest-resultaat) stuurt `parent.postMessage({type:'ka-html-viewer-refresh'}, '*')`; SharePoint laadt de pagina dan opnieuw (hooguit eens per 5 s).
+- Lukt het ophalen niet (`errorCode` zoals `access-denied`), dan toont het startscherm de uitleg, "Opnieuw proberen" en de gewone bestandskeuze.
+- **Nog niet live:** forecast, historie en raamovereenkomsten. Die komen later uit een Excel-bestand in SharePoint (bestandslocatie nog nodig).
+- Nieuw jaar met een nieuwe lijst: pas in het manifest `spItemUrl`, `listId`, `listServerRelativeUrl` en `label` aan.
+- **Alleen ASCII in SharePoint:** een pagina met een manifest wordt in SharePoint niet als UTF-8 gelezen. De uploadversie is daarom `..\Sharepoint\sites\prognose.html`, gemaakt met `..\Sharepoint\basis\zet-prognose.ps1` (kopie + `maak-ascii.ps1`). Pas altijd `index.html` aan en draai daarna dat script; bewerk `prognose.html` nooit zelf.
+- Testen: zet in een kader `window.__LD_RESULTS__` vooraf met de Voorbeelddata omgezet naar lijstvorm (Amerikaanse datums als tekst, `Yes`/`No`, kale bedragen) en lees de pagina in als windows-1252. Met het label op 2026 moeten de vaste uitkomsten van de Voorbeelddata terugkomen; met 2027 is gefactureerd € 0 (de factuurdatums liggen in 2026).
 
 ## Foutzoeker en privacy
 - In het verslag mogen nooit staan:
@@ -212,16 +226,17 @@ Het bestand volgt de Referentie Tool en de Portefeuille Tool, in de Savills-huis
    - Regels: zoeken en sorteren;
    - de Foutzoeker: "Fouten op de pagina" moet "Geen fouten opgevangen" tonen;
    - ook een keer in een kader met `sandbox="allow-scripts"`, zoals SharePoint: geen fouten, en de melding "wordt hier niet onthouden".
+   - en live: zie "Live uit SharePoint" hierboven. Draai daarna `..\Sharepoint\basis\zet-prognose.ps1`.
 3. **Console en breedte.** De console in DevTools toont geen fouten. Op 400 px breed is er geen horizontale scrollbalk.
 4. **Vaste uitkomsten van de voorbeelddata** (die is fictief). Wijkt een van deze af, dan is er een rekenregel veranderd:
    - 519 regels;
-   - gefactureerd € 2.270.670,72;
+   - gefactureerd € 2.268.170,72 (sinds 2.8.1: rij 375 is Accrual - YE met −€ 2.500 en telt nu als gefactureerd);
    - secured € 1.044.512;
    - accrual −€ 32.617,50;
-   - verwacht (I+F) € 3.282.565,22;
-   - aansluiting met Old: alle 12 maanden gelijk;
-   - één aandachtspunt: `inv_bij_ander`, rij 375 en 393;
+   - verwacht (I+F) € 3.280.065,22;
+   - aansluiting met Old: 11 maanden gelijk, februari −€ 2.500 (de rij Invoiced in de fictieve Old is van voor 2.8.1);
+   - één aandachtspunt: `inv_bij_ander`, rij 393;
    - raamovereenkomsten (`voorbeeldRaam`, datums schuiven mee met vandaag): 12 afspraken en 1 notitie, waarvan 2 "Nog niets in de regels" (rij 11 en 12).
 5. **Vaste uitkomsten van de geanonimiseerde bestanden in `voorbeelden/`:**
    - 2026: 694 regels, gefactureerd € 3.356.330, 49 raamovereenkomsten en 3 notities;
-   - historie, gefactureerd per jaar: 2022 € 3.736.685, 2023 € 3.848.840, 2024 € 4.898.735 (zonder accruals € 4.298.645), 2025 € 5.267.795 (zonder accruals € 4.701.745). Met accruals sluit elk jaar per maand aan op de rij Invoiced in het bestand.
+   - historie, gefactureerd per jaar: 2022 € 3.736.685, 2023 € 3.848.840, 2024 € 4.898.735 (zonder accruals € 4.298.645; de status heet daar gewoon Accrual, dus het vinkje bepaalt het), 2025 € 5.267.795 (Accrual - YE telt sinds 2.8.1 altijd mee, dus ook zonder vinkje). Met accruals sluit elk jaar per maand aan op de rij Invoiced in het bestand.

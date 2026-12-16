@@ -110,7 +110,7 @@ try {
     , @(6004, 'Demo Vastgoedfonds', 'Recurring', 'Portefeuille Noord', 'Residential', 'Accounts', 'Residential', 'Jun', 8500, 'Running', $null, $null, $null, 'OPPO050003', 'Y')
     , @(6005, 'Proef Investors B.V.', 'One off', 'Rotterdam, Havenweg 5', 'Industrial', 'Acquisition / disposal', 'International', 'Mar', 8000, 'Running', $null, $null, $null, 'OPPO050004', 'N')
     , @(6006, 'Proef Investors B.V.', 'Recurring', 'Logistiek Zuid', 'Industrial', 'Accounts', 'International', 'Dec', 11000, 'Running', $null, $null, $null, 'OPPO050005', 'Y')
-    , @(6007, 'Test Hotels B.V.', 'One off', 'Den Haag, Plein 3', 'Hotel', 'Other', 'Specials', 'Dec', -1250, 'Accrual - YE', $null, $null, $null, 'OPPO050006', 'Y')
+    , @(6007, 'Test Hotels B.V.', 'One off', 'Den Haag, Plein 3', 'Hotel', 'Other', 'Specials', 'Dec', -1250, 'Accrual - FS', $null, $null, $null, 'OPPO050006', 'Y')
     , @(6008, 'Test Hotels B.V.', 'One off', 'Maastricht, Markt 8', 'Hotel', 'Loan security - monitoring', 'Specials', $null, 0, 'Cancelled', $null, $null, $null, 'OPPO050007', 'Y')
   )
   if ($mTekst) {
